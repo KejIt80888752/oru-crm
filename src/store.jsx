@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useReducer } from 'react';
-import { STEPS, MODULES } from './data.js';
+import { STEPS, MODULES, PERSONAS } from './data.js';
 import { seed, createEnquiry, pickAssignment, applyStage, logAttempt, enqById, custById, orderById, agentName, activity, toast, recommend } from './engine.js';
 import { canStep, canTouch, lvl, me, scopeCust } from './access.js';
 import { ROLES, LEVELS } from './data.js';
@@ -30,6 +30,17 @@ function reduce(state, a) {
       break;
     case 'PERSONA':
       s.persona = a.id;
+      s.ui.modal = null;
+      break;
+    case 'LOGIN':
+      s.persona = a.id;
+      s.loggedIn = true;
+      s.ui.modal = null;
+      s.ui.q = '';
+      activity(s, `${(PERSONAS.find((p) => p.id === a.id) || {}).name || 'User'} signed in`, 'System');
+      break;
+    case 'LOGOUT':
+      s.loggedIn = false;
       s.ui.modal = null;
       break;
     case 'TOAST_DEL':

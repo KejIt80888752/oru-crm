@@ -163,6 +163,7 @@ export function seed() {
   const s = {
     v: 2,
     persona: 'p_admin',
+    loggedIn: false,
     access: structuredClone(DEFAULT_ACCESS),
     agents: structuredClone(AGENTS),
     rules: structuredClone(RULES0),

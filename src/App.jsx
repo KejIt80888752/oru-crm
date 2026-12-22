@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from './store.jsx';
-import { NAV, TITLE, PERSONAS, ROLES } from './data.js';
-import { canSee, me, lvl } from './access.js';
+import { NAV, TITLE, ROLES } from './data.js';
+import { canSee, me } from './access.js';
 import { initials } from './utils.js';
-import { Sidebar, BottomNav, Toasts, ModalHost } from './components/Shell.jsx';
+import Login from './components/Login.jsx';
+import Menubar from './components/Menubar.jsx';
+import { BottomNav, Toasts, ModalHost } from './components/Shell.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import { Enquiries, Pipeline, Customers, FollowUps } from './pages/Sales.jsx';
 import { Orders, Payments, WinBack } from './pages/Ops.jsx';
@@ -22,6 +24,7 @@ const PAGES = {
   team: Team,
 };
 const KEYS = NAV.map((n) => n.m);
+const SEARCHABLE = ['enquiries', 'customers', 'orders'];
 
 function useHash() {
   const [hash, setHash] = useState(() => location.hash.replace('#', ''));
@@ -37,21 +40,28 @@ export default function App() {
   const { state, dispatch } = useStore();
   const hash = useHash();
 
-  // Resolve the page: the URL hash if this persona can see it, otherwise their first allowed module.
+  // The URL hash if this user can see it, otherwise their first allowed module.
   const allowed = KEYS.filter((k) => canSee(state, k));
   const route = allowed.includes(hash) ? hash : allowed[0] || 'none';
 
   useEffect(() => {
-    if (route !== hash && route !== 'none') history.replaceState(null, '', '#' + route);
-    dispatch({ type: 'UI', key: 'modal', value: null }); // close any open modal on navigation / persona change
-  }, [route, hash, state.persona]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (state.loggedIn && route !== hash && route !== 'none') history.replaceState(null, '', '#' + route);
+  }, [route, hash, state.loggedIn]);
+
+  useEffect(() => {
+    dispatch({ type: 'UI', key: 'modal', value: null }); // close modals on navigation
+  }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // All hooks are called above, so this early return never changes hook order.
+  if (!state.loggedIn) return <Login />;
 
   const p = me(state);
   const Page = PAGES[route];
+  const searchable = SEARCHABLE.includes(route);
 
   return (
-    <div className="app">
-      <Sidebar route={route} state={state} dispatch={dispatch} />
+    <div className="shell">
+      <Menubar route={route} />
       <div className="main">
         <header className="top">
           <div>
@@ -63,8 +73,8 @@ export default function App() {
             <input
               type="search"
               aria-label="Search"
-              placeholder={['enquiries', 'customers', 'orders'].includes(route) ? `Search ${TITLE[route].toLowerCase()}…` : 'Search opens on list pages'}
-              disabled={!['enquiries', 'customers', 'orders'].includes(route)}
+              placeholder={searchable ? `Search ${TITLE[route].toLowerCase()}…` : 'Search opens on list pages'}
+              disabled={!searchable}
               value={state.ui.q}
               onChange={(e) => dispatch({ type: 'UI', key: 'q', value: e.target.value })}
             />
@@ -84,5 +94,3 @@ export default function App() {
     </div>
   );
 }
-
-export { PERSONAS, lvl };
